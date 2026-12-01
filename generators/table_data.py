@@ -111,6 +111,14 @@ SHORT_LABEL = {
     "DPV Locations, jurisdictional": "DPV Locations (juris.)",
 }
 
+# The rows of the left operand table, in order, and the word for each sort.
+LEFT_OPERANDS = (
+    "odrl:language", "odrl:fileFormat", "dpv-odrl:Purpose", "dpv-odrl:Status",
+    "dpv-odrl:TechnicalOrganisationalMeasure", "odrl:spatial",
+    "dpv-odrl:Location",
+)
+SORT_NAME = {NOM: "nominal", TAX: "taxonomic", MER: "mereological"}
+
 
 def short_operand(name: str) -> str:
     return SHORT_OPERAND[name]
@@ -484,6 +492,43 @@ def tex_escape(s: str) -> str:
 
 def sort_of_binding() -> dict:
     return {binding: sort for _, _, sort, binding in BINDINGS}
+
+
+def left_operand_table(rs) -> list:
+    """One row per left operand, in the order of LEFT_OPERANDS: its sort and
+    its test cases, over the bindings that read it.  A left operand that the
+    list does not hold, or one that two bindings read at two sorts, has no row
+    and stops the table."""
+    merged = {}
+    for r in rs:
+        operand = r["operand"]
+        if operand not in LEFT_OPERANDS:
+            raise ValueError(f"left operand {operand!r} is not in LEFT_OPERANDS")
+        sort, cases = merged.get(operand, (r["sort"], 0))
+        if sort != r["sort"]:
+            raise ValueError(f"left operand {operand} is read at two sorts, "
+                             f"{sort} and {r['sort']}")
+        merged[operand] = (sort, cases + r["cases"])
+    lines = [
+        "\\newcommand{\\suiteLeftOperandTable}{%",
+        "\\begin{tabular}{@{}llr@{}}",
+        "\\toprule",
+        "left operand & sort & test cases \\\\",
+        "\\midrule",
+    ]
+    for operand in LEFT_OPERANDS:
+        if operand in merged:
+            sort, cases = merged[operand]
+            lines.append(f"\\texttt{{{tex_escape(operand)}}}"
+                         f" & {SORT_NAME[sort]} & {cases} \\\\")
+    lines += [
+        "\\midrule",
+        f"all left operands & & {sum(r['cases'] for r in rs)} \\\\",
+        "\\bottomrule",
+        "\\end{tabular}%",
+        "}",
+    ]
+    return lines
 
 
 def coverage_table(tests) -> list:
@@ -1168,6 +1213,7 @@ def suite_numbers_tex(rs, totals, timings, tests, closed, certificates,
         "\\end{tabular}}%",
         "}",
     ]
+    lines += left_operand_table(rs)
     lines += coverage_table(tests)
     lines += cites_table(cites_counts(tests, certificates))
     outside = under_no_challenge(rows, tests)
