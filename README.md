@@ -221,6 +221,40 @@ Two tags keep earlier states of the repository:
 
 ---
 
+## Lean proofs
+
+The folder `lean-semantics/` holds a Lean 4 development of the semantics. The
+toolchain is `leanprover/lean4:v4.34.1`, pinned in `lean-semantics/lean-toolchain`.
+It uses core Lean only, without Mathlib. With elan installed, build from that
+folder:
+
+    cd lean-semantics
+    lake build
+
+Then check the axioms:
+
+    lake build OdrlGrounded.Audit 2>&1 | grep -E "axioms|error|sorry"
+
+Each audited theorem should show only `propext`, `Classical.choice` and
+`Quot.sound`, or fewer. There is no `sorry`, no `admit` and no axiom of the
+project's own.
+
+What is proved: the results of the paper on the verdict. These are Verdict by
+left operand, Adding statements, Soundness, Formula and valuations, and the
+verdict rule of Three checks, including the Unknown case and consistency.
+
+What is not mechanised: the termination of the three checks, the encoding of
+the checks into TPTP and SMT-LIB, and the reading of policies and resources into
+constraint sets and statements. The benchmark and `lean-semantics/crosscheck/`
+check these outside Lean.
+
+The theorems hold for any set of statements, and the paper's binding is a
+special case (see the header of `lean-semantics/OdrlGrounded/Model.lean`).
+`lean-semantics/README.md` maps each definition and result of the paper to its
+Lean name.
+
+---
+
 ## Running it
 
 Vocabularies first, then problems, then the harnesses.

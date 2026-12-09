@@ -5,7 +5,7 @@ set_option autoImplicit false
 /-!
 # Constraint sets as cases
 
-Paper: Section (Computing Compatibility Verdicts), paragraph (Cases), then
+Paper: Section (Computing the Verdict), paragraph (Cases), then
 Lemma (Formula and valuations).
 
 A constraint set is a conjunction of members. A member is an atom, an `or`, or
@@ -54,6 +54,8 @@ is none, and the value here is never used, because well-sortedness excludes
 `isAllOf` under `xone`. -/
 def negLit (M : ConceptOrder C) : Atom C → Lit C
   | .isAnyOf gs => .within (fun y => ¬ (Atom.isAnyOf gs).denot M y)
+  -- Placeholder. Well-sortedness (`xoneOk`) excludes `isAllOf` under `xone`,
+  -- so this case is never reached.
   | .isAllOf _ => .meets (fun _ => False)
   | a => .meets (fun y => ¬ a.denot M y)
 
