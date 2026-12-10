@@ -116,12 +116,16 @@ and runs no prover. It verifies the steps with its own code and uses no
 prover for that. It reports one of:
 
 ```
-FULLY_CHECKED       every supported step was verified
-PARTIALLY_CHECKED   the proof uses machinery the checker does not
-                    verify, such as Vampire's AVATAR splitting; the
-                    verified steps are still reported
-REJECTED            a checked step does not follow, or a formula the
-                    proof uses is not in the file of the check
+FULLY_CHECKED       the checker confirmed every step of the proof
+PARTIALLY_CHECKED   the checker found no error, but it cannot confirm
+                    some steps, such as those of AVATAR, the method by
+                    which Vampire splits a proof into cases; the proof
+                    may be correct, but it is not fully confirmed
+REJECTED            the checker found an error: a step does not follow
+                    from its parent formulas, a formula the proof uses
+                    is not in the file of the check or differs from it,
+                    or no confirmed step ends the proof with a
+                    contradiction
 ```
 
 Under `certificates/`:

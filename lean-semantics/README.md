@@ -2,7 +2,7 @@
 
 This folder holds the Lean 4 proofs of the paper's results on the
 verdict. The toolchain is Lean 4.34.1, with core Lean only and no
-Mathlib. In Lean, a structure is a preorder on the concepts in which
+Mathlib. In Lean, the theorems use a preorder on the concepts in which
 mutual order is identity, and the statements and the declarations form
 one list. The grounding function is a separate argument, and the
 theorems hold for any grounding function. On this basis, Lean defines
@@ -13,16 +13,19 @@ valuations, and the verdict rule of Three checks, including the Unknown
 case and consistency. `Collapse.lean` proves that the Lean form gives
 the same consistency and the same verdicts as the structure of the
 paper, for one left operand. The running example and all three verdicts
-are proved as examples. Three parts are not proved in Lean: the
+are proved as examples. These parts are not proved in Lean: the
 termination of the three checks, the translation of the checks into
 TPTP and SMT-LIB, and the reading of policies and resources into
-constraint sets and statements. The benchmark and the folder
-`crosscheck/` check these parts outside Lean. No proof uses `sorry`,
-`admit`, or an axiom of the project's own.
+constraint sets and statements. The benchmark tests the translation and
+the reading outside Lean. The paper proves termination. The folder
+`crosscheck/` tests the semantics by enumeration on small examples. No
+proof uses `sorry`, `admit`, or an axiom of the project's own.
 
 ## Build
 
-Build from this folder:
+The toolchain is `leanprover/lean4:v4.34.1`, pinned in `lean-toolchain`. With
+[elan](https://github.com/leanprover/elan) installed, the right version is
+fetched on first use. There are no other dependencies. Build from this folder:
 
     lake build
 
@@ -31,7 +34,7 @@ Then check the axioms:
     lake build OdrlGrounded.Audit 2>&1 | grep -E "axioms|error|sorry"
 
 Each audited theorem should show only `propext`, `Classical.choice` and
-`Quot.sound`, or fewer.
+`Quot.sound`, or fewer. A clean build takes under a minute.
 
 ## Paper to Lean
 

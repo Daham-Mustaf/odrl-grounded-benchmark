@@ -82,12 +82,13 @@ Axioms. Every main theorem depends only on `propext`, `Classical.choice` and
 `Quot.sound`, or fewer. `Classical.choice` enters through `verdict`, which is a
 noncomputable case split on propositions. No decidability is claimed in Lean.
 
-Not mechanised. The termination claim of Proposition "Three checks" is argued
+Not mechanised. The termination claim of Proposition "Three checks" is proved
 in the paper and is not mechanised. Also not mechanised: the encoding of
 checks (ii) and (iii) into TPTP, SMT-LIB or the Bernays-Schönfinkel fragment and its
 decidability, the reading of ODRL policies and resource files into constraint
-sets and statements, and the content of the resources themselves. The folder
-`crosscheck/` and the benchmark check these outside Lean.
+sets and statements, and the content of the resources themselves. The benchmark
+tests the encoding and the reading outside Lean. The folder `crosscheck/` tests
+the semantics by enumeration on small examples.
 
 Recorded axiom check. Output on 2026-12-09 with Lean 4.34.1
 (`leanprover/lean4:v4.34.1`, Lake 5.0.0), after `lake clean` and `lake build`.
