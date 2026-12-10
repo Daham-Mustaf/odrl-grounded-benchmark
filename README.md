@@ -1,42 +1,15 @@
 # odrl-grounded-benchmark
 
-Test cases with two ODRL policies over resources, each with the verdict
-that the formal semantics predicts and, for a Compatible or Incompatible
-verdict, a certificate that says what the verdict rests on.
+Test cases with one or two ODRL policies over resources. A test case with
+two policies has the verdict that the formal semantics predicts, or is
+rejected when a value names no concept. A Compatible or Incompatible
+verdict comes with a proof. A test case with one policy tests
+well-sortedness.
 
 This is not a workload for policy engines. No engine competes on it.
 It exists to test whether the formal semantics can be applied to
 resources as their publishers write them, and whether the implementation
 produces the verdicts the definitions prescribe.
-
----
-
-## Terms
-
-The paper and this repository use different names for some things:
-
-| Paper | Repository |
-|---|---|
-| test case | problem, or case |
-| check (iii): some model satisfies W | query 1 |
-| check (ii): some model does not satisfy W | query 2 |
-| formula W | witness condition |
-| resource | vocabulary |
-| subset of a resource | slice |
-| rejected by the well-sortedness check | rejected by the signature at drafting time |
-| running example | motivating example |
-| participants | parties |
-| choke points | challenges |
-| proof | certificate: the proof and the premises it cites |
-| grounding function | grounding rule |
-| declarations | `background_theory` in the code, `problems/background/` on disk |
-| provider's policy, consumer's policy | offer and request in `generators/compile.py` |
-
-Check (i), consistency, has no query of its own: it fails exactly when
-both queries are unsatisfiable.
-
-[GLOSSARY.md](GLOSSARY.md) defines the repository's terms.
-[docs/TEST-CASES.md](docs/TEST-CASES.md) says how a verdict follows from the two queries.
 
 ---
 
@@ -58,7 +31,7 @@ write it again.
 | The timing runs | `results/timings-run*.csv` | `uv run generators/time_queries.py --repeat 10`, with nothing else running |
 | The Lean proofs | `lean-semantics/`, with a table from the paper to Lean in `lean-semantics/README.md` | `cd lean-semantics && lake build` |
 
-[docs/REPORTS.md](docs/REPORTS.md) describes the verdict reports and the certificates.
+[docs/REPORTS.md](docs/REPORTS.md) describes the verdict reports and the proofs.
 [docs/FINDINGS.md](docs/FINDINGS.md) says what the benchmark found.
 
 ---
@@ -110,10 +83,10 @@ Vampire 5.0.1 (commit 1b13eafde) and Z3 4.8.12; `full-run.sh` prints the
 versions it finds, and
 `results/timings-runN.csv` records them with the machine the times come from.
 
-Every resource is rebuilt from a vendored vocabulary except two slices.
-The GeoNames slice, `problems/resources/geonames.ttl`, is hand-trimmed
+Every subset of a resource is rebuilt from the vendored files except two.
+The GeoNames subset, `problems/resources/geonames.ttl`, is hand-trimmed
 and committed: the GeoNames dump it was cut from is not vendored. The
-BCP 47 slice, `problems/resources/bcp47.ttl`, is committed and checked:
+BCP 47 subset, `problems/resources/bcp47.ttl`, is committed and checked:
 `gen_bcp47.py` reads every member against the vendored IANA registry in
 `vocabularies/bcp47-20260826` and stops if one fails the scope condition.
 
@@ -135,35 +108,41 @@ Take KGC310. Six files, in three directories.
 cases/KGC310.ttl                 the two policies, and the verdict
                                  the semantics predicts for them
 
-problems/verdict/KGC310-1.p      query 1, TPTP
-problems/verdict/KGC310-1.smt2   query 1, SMT-LIB
-problems/verdict/KGC310-2.p      query 2, TPTP
-problems/verdict/KGC310-2.smt2   query 2, SMT-LIB
+problems/verdict/KGC310-1.p      check (iii), TPTP
+problems/verdict/KGC310-1.smt2   check (iii), SMT-LIB
+problems/verdict/KGC310-2.p      check (ii), TPTP
+problems/verdict/KGC310-2.smt2   check (ii), SMT-LIB
 
 certificates/KGC310-2.tstp       Vampire's proof
-certificates/KGC310-2.core       Z3's named unsat core
+certificates/KGC310-2.core       the formulas Z3's proof uses
 ```
 
-Query 1 asserts the witness condition, the claim that some use
-satisfies both constraints. Query 2 negates it.
+The suffix `-1` marks the file for check (iii): some model satisfies W.
+The suffix `-2` marks the file for check (ii): some model does not
+satisfy W. The formula W states that some use satisfies the constraints
+of both policies. Check (i), whether the statements and the declarations
+are consistent, has no file of its own: they are consistent exactly when
+check (ii) or check (iii) has a model.
 
-Only the refuted query has a certificate, and the suffix says which.
-KGC310's certificate is for query 2, so query 2 was unsatisfiable and
-the verdict is Compatible. An Unknown problem has no certificate: both
-queries were satisfiable, so neither was refuted.
+Only a check that has no model has a proof, and the suffix says which
+check it is. KGC310's proof is for check (ii), so no model fails W and
+the verdict is Compatible. A test case with the verdict Unknown has no
+proof, because both checks have a model.
 
-The case file references its certificate, so a reader can follow one
+The test case file references its proof, so a reader can follow one
 link from the verdict to the evidence.
+
+[docs/TEST-CASES.md](docs/TEST-CASES.md) says how the verdict follows from the checks.
 
 ---
 
 ## The test cases
 
 ```
-KGC100-112   well-sortedness: nine constraints, six rejected at
-             drafting time by the signature alone
+KGC100-112   well-sortedness: nine constraints, six rejected by
+             the well-sortedness check
 KGC123       well-sortedness: an xone that combines an isAllOf
-             constraint, rejected at drafting time
+             constraint, rejected by the well-sortedness check
 KGC301-302   the running example: a variant of the purpose row, and the
              spatial row
 KGC303-304   spatial: exactly one of two alternatives, over GeoNames
@@ -174,7 +153,7 @@ KGC331-337   spatial, over DPV Locations
 KGC340-343   consent status, over the DPV consent module
 KGC348-349   consent status, under declared distinctness
 KGC360-366   technical and organisational measures
-KGC370-379   language, over a BCP 47 slice
+KGC370-379   language, over a subset of BCP 47
 KGC380-392   spatial: composition, subdivisions, exclusion
 KGC393-397   purpose: the set operators
 KGC398       language: isAnyOf against isAllOf
@@ -185,7 +164,7 @@ KGC403-404   purpose: the declared twin of KGC316, and a category against a
 
 Start with KGC310, KGC313 and KGC314: one published statement, then the
 same operand where the resource states nothing that decides the pair,
-then the same pair once the parties declare the concepts distinct.
+then the same pair once the participants declare the concepts distinct.
 
 The paper's running example is KGC310 (purpose), KGC302 (spatial), KGC371
 (language), and KGC370 (language with the declaration).
@@ -232,35 +211,43 @@ Lean name.
 ## Layout
 
 ```
-vocabularies/     the published files, vendored at a stated version; the DPV-ODRL
-                  mapping is there too, at a fixed commit, because the usage-note
-                  remark in a case's profile note is checked against it
-generators/       builders (vocabulary to resource) and generators
-                  (problem data to queries and cases)
+vocabularies/     the published files of the resources, vendored at a stated
+                  version; the DPV-ODRL mapping is there too, at a fixed commit,
+                  because the usage-note remark in a test case's profile note is
+                  checked against it
+generators/       builders (published files to subsets of the resources) and
+                  generators (test case data to test cases and checks)
 problems/
-  resources/      one slice per resource, plus its profile entry
-  background/     the declarations: what the parties declared, as Turtle
-  axioms/         the same, as TPTP
-  verdict/        the queries, .p and .smt2
-cases/            one file per problem: the two policies and the
-                  expected report
-certificates/     what the provers produced, and what they cited
+  resources/      one subset per resource, plus its bindings
+  background/     the declarations of the participants, as Turtle
+  axioms/         the statements of the resources, the declarations and the
+                  requirement that the order is a partial order, as TPTP
+  verdict/        checks (iii) and (ii) of each test case, .p and .smt2
+cases/            one file per test case: the policies and the expected report
+certificates/     the proofs, and the formulas they use
 results/          what the runs wrote: the times, the proof checker's report,
                   the two provers' counts, the end-to-end test, the closed world
 lean-semantics/   the Lean proofs, and brute-force checks of the same claims
-tests/            the end-to-end test, and tests of the witness condition
+tests/            the end-to-end test, and tests of the formula W
 tools/            the patch that lets Z3 build on macOS
-tptp/             the queries and axioms as an export for the TPTP library
+tptp/             the checks and the statements as an export for the TPTP library
 docs/             the longer notes this file links to
-vocab/            the schemas for the terms this project mints
+vocab/            the binding vocabulary and the report vocabulary of the
+                  benchmark, and the concept types of the subsets
 probes/           statements each binding must and must not entail
 design/           modules written against the definitions and not yet
                   wired into the pipeline
-GLOSSARY.md       one definition per term, with its former or internal names
+GLOSSARY.md       one definition per term, with its name in the code
 UPSTREAM-ISSUES.md  the issues filed upstream, and what the benchmark does about each
 suite-numbers.tex the figures and the tables the paper includes,
                   written by generators/table_data.py --suite-numbers
 ```
+
+The names `problems/`, `certificates/`, `problems/background/` and
+`vocabularies/`, the field `background_theory`, and the suffixes `-1` and
+`-2` are older names that the generators still use.
+
+[GLOSSARY.md](GLOSSARY.md) defines each term and gives its name in the code.
 
 ---
 
@@ -269,14 +256,14 @@ suite-numbers.tex the figures and the tables the paper includes,
 The code and the artefacts generated solely from this project's own
 source material are released under **CC BY 4.0**.
 
-The vendored vocabularies are not ours and retain their own terms.
+The vendored resources are not ours and retain their own terms.
 
 **Data Privacy Vocabulary 2.3 and its extensions.** The vendored files
 carry licence information in their metadata and source distribution.
-`vocabularies/` holds the DPV files unchanged, and the resource slices in
+`vocabularies/` holds the DPV files unchanged, and the subsets of DPV in
 `problems/resources/` are derived from them.
 Until permission or other clearance from the DPV Community Group is
-recorded, treat the DPV-derived slices as review artefacts rather than
+recorded, treat the DPV-derived subsets as review artefacts rather than
 cleared redistributable material.
 
 **EU file type authority table**, Publications Office of the European
@@ -292,7 +279,7 @@ https://www.iana.org/help/licensing-terms
 **GeoNames.** The GeoNames dump is not vendored, so `vocabularies/MANIFEST`
 has no entry for it, and the header of `problems/resources/geonames.ttl`
 records no licence. The header of `tptp/Axioms/KGC000+5.ax`, the export of
-that slice, records: "Licence of the source: CC BY 4.0, credit GeoNames,
+that subset, records: "Licence of the source: CC BY 4.0, credit GeoNames,
 https://www.geonames.org".
 
 **IPTC Media Topic.** `vocabularies/IPTC/Media/medtop.ttl` is vendored

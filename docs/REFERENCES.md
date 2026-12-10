@@ -1,6 +1,6 @@
 # References
 
-## Standards and vocabularies
+## Standards and resources
 
 * R. Iannella, S. Villata (eds.). *ODRL Information Model 2.2.* W3C
   Recommendation, 15 February 2018.
@@ -28,7 +28,8 @@
 
 * W. Slabbinck, B. Esteves. *Compliance Report Model*, Version 0.9.0,
   2024. https://doi.org/10.5281/zenodo.14193486
-  The verdict-report vocabulary in `vocab/` does not extend this model.
+  The report vocabulary of the benchmark, `vocab/verdict-report.ttl`, does
+  not extend this model.
 
 * A. Phillips, M. Davis (eds.). *Tags for Identifying Languages.*
   BCP 47, RFC 5646, IETF, September 2009.
