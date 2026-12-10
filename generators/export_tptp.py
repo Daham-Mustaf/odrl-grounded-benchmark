@@ -544,8 +544,8 @@ def readme(rows: list, left_out: list, axiom_runs: dict) -> str:
         "project.", 74, subsequent_indent="    "))
     out.append("")
     para("The DPV-derived files are not to be redistributed until the DPV "
-         "Community Group's permission is recorded in the repository's "
-         "README.")
+         "Community Group's permission is recorded in docs/LICENCES.md of "
+         "the repository.")
     return "\n".join(out)
 
 

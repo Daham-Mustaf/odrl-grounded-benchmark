@@ -16,7 +16,8 @@ Then check the axioms:
     lake build OdrlGrounded.Audit 2>&1 | grep -E "axioms|error|sorry"
 
 Each audited theorem should show only `propext`, `Classical.choice` and
-`Quot.sound`, or fewer. A clean build takes under a minute.
+`Quot.sound`, or fewer. There is no `sorry`, no `admit` and no axiom of the
+project's own. A clean build takes under a minute.
 
 What is proved. The results of the paper on the verdict: Verdict by left
 operand, Adding statements, Soundness, Formula and valuations, and the verdict
@@ -189,8 +190,8 @@ Axioms. Every main theorem depends only on `propext`, `Classical.choice` and
 noncomputable case split on propositions. No decidability is claimed in Lean.
 
 Not mechanised. The termination claim of Proposition "Three checks" is argued
-in the paper and is not mechanised. Also not mechanised: the encoding of the two
-queries into TPTP, SMT-LIB or the Bernays-Schönfinkel fragment and its
+in the paper and is not mechanised. Also not mechanised: the encoding of
+checks (ii) and (iii) into TPTP, SMT-LIB or the Bernays-Schönfinkel fragment and its
 decidability, the reading of ODRL policies and resource files into constraint
-sets and statements, and the content of the vocabularies themselves. The folder
+sets and statements, and the content of the resources themselves. The folder
 `crosscheck/` and the benchmark check these outside Lean.

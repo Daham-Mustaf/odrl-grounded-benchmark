@@ -40,6 +40,76 @@ name. `full-run.sh` checks that both give the same answer.
 
 ---
 
+## The files for one test case
+
+Take KGC310. Six files, in three directories.
+
+```
+cases/KGC310.ttl                 the two policies, and the verdict
+                                 the semantics predicts for them
+
+problems/verdict/KGC310-1.p      check (iii), TPTP
+problems/verdict/KGC310-1.smt2   check (iii), SMT-LIB
+problems/verdict/KGC310-2.p      check (ii), TPTP
+problems/verdict/KGC310-2.smt2   check (ii), SMT-LIB
+
+certificates/KGC310-2.tstp       Vampire's proof
+certificates/KGC310-2.core       the formulas Z3's proof uses
+```
+
+The suffix `-1` marks the file for check (iii): some model satisfies W.
+The suffix `-2` marks the file for check (ii): some model does not
+satisfy W. The formula W states that some use satisfies the constraints
+of both policies. Check (i), whether the statements and the declarations
+are consistent, has no file of its own: they are consistent exactly when
+check (ii) or check (iii) has a model.
+
+Only a check that has no model has a proof, and the suffix says which
+check it is. KGC310's proof is for check (ii), so no model fails W and
+the verdict is Compatible. A test case with the verdict Unknown has no
+proof, because both checks have a model.
+
+The test case file references its proof, so a reader can follow one
+link from the verdict to the evidence.
+
+---
+
+## The test cases
+
+```
+KGC100-112   well-sortedness: nine constraints, six rejected by
+             the well-sortedness check
+KGC123       well-sortedness: an xone that combines an isAllOf
+             constraint, rejected by the well-sortedness check
+KGC301-302   the running example: a variant of the purpose row, and the
+             spatial row
+KGC303-304   spatial: exactly one of two alternatives, over GeoNames
+KGC308-309   spatial: one country within another, over GeoNames
+KGC310-319   purpose, over DPV purposes, in a mobility data space
+KGC320-323   fileFormat, over the EU file type table
+KGC331-337   spatial, over DPV Locations
+KGC340-343   consent status, over the DPV consent module
+KGC348-349   consent status, under declared distinctness
+KGC360-366   technical and organisational measures
+KGC370-379   language, over a subset of BCP 47
+KGC380-392   spatial: composition, subdivisions, exclusion
+KGC393-397   purpose: the set operators
+KGC398       language: isAnyOf against isAllOf
+KGC399       purpose: or against a purpose under neither branch
+KGC403-404   purpose: the declared twin of KGC316, and a category against a
+             category
+```
+
+Start with KGC310, KGC313 and KGC314: one published statement, then the
+same operand where the resource states nothing that decides the pair,
+then the same pair once the participants declare the concepts distinct.
+
+The paper's running example is KGC310 (purpose), KGC302 (spatial), KGC371
+(language), and KGC370 (language with the declaration).
+KGC301 is a variant of the purpose row.
+
+---
+
 ## How the choke points are assigned
 
 `generators/table_data.py` assigns the test cases to the paper's seven
