@@ -3,7 +3,7 @@ import OdrlGrounded.VerdictProperties
 set_option autoImplicit false
 
 /-!
-# Example (Checks)
+# Example of the paragraph (Checks)
 
 Offer: German or French, `or (eq de, eq fr)`. Request: any language except
 Italian, `neq it`. Concepts from the BCP 47 binding. Published statements: none.

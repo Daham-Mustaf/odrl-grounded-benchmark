@@ -67,3 +67,5 @@ The file does not import the root module, so the root can import it.
 #print axioms OdrlGrounded.Example.Checks.undeclared_verdict
 #print axioms OdrlGrounded.Example.Checks.german_alone_verdict
 #print axioms OdrlGrounded.Example.Checks.french_alone_verdict
+#print axioms OdrlGrounded.verdict_unknown_iff_witness
+#print axioms OdrlGrounded.consistent_iff_witness_or_not

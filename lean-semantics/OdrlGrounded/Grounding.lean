@@ -5,8 +5,8 @@ set_option autoImplicit false
 /-!
 # Grounding
 
-Paper: Definition (Grounding), and the ungrounded clause of Definition
-(Verdict).
+Paper: the grounding function of Definition (Binding), and the ungrounded
+clause of Definition (Verdict).
 
 A policy names concepts by values of type `V`. A grounding is a partial
 function from values to concepts. A value outside its domain names no concept
@@ -14,7 +14,7 @@ of the binding. A constraint set that contains such a value has no denotation,
 so the input is rejected, whatever the statements say, as in the paper; the
 benchmark rejects the test case.
 
-The concept set `N` is the range of the grounding: by Definition (Grounding),
+The concept set `N` is the range of the grounding: by Definition (Binding),
 every concept of the binding's concept set `C_β` is named by at least one value.
 -/
 

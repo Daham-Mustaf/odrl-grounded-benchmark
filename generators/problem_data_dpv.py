@@ -460,8 +460,7 @@ kgc:KGC314-p2-c1 a odrl:Constraint ;
             "transitivity; what grows with depth is the proof, not the "
             "answer. Until tag pre-review this case used "
             "RecruitmentInterviewScheduling at six steps, one of five "
-            "purposes at that depth, and the baseline/solidlab D6 row was "
-            "recorded against that."),
+            "purposes at that depth."),
 
         "fof_decls": """\
 % Declarations: empty.

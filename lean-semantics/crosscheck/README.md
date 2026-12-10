@@ -26,7 +26,7 @@ Run from this folder:
 | Negated `isAllOf` lifts to a disjunction of `neq`, so `isAllOf` could stand under `xone` (the paper and `generators/compile.py` reject such input) | T1, second line | not in Lean yet |
 | Structures with unnamed elements lose nothing against preorders | T3 | Collapse.lean, `verdict_eq_structVerdict` |
 | Verdict of two operands is the minimum | T4 | Factoring.lean, `factoring` |
-| Monotonicity at a fixed concept set | T5 | not in Lean yet |
+| Monotonicity at a fixed concept set | T5 | VerdictProperties.lean, `verdict_compatible_mono`, `verdict_incompatible_mono` |
 | Concept growth: Compatible persists, Incompatible can weaken | growth_audit.py, T6 | not in Lean yet |
 
 Expected output of reductions_audit.py (any change means the semantics moved):
