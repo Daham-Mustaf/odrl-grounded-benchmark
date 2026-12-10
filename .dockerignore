@@ -7,3 +7,5 @@ _chek
 cert-report.json
 /tmp
 *.patch
+*.zip
+*.log

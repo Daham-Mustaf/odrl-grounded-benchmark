@@ -1,6 +1,8 @@
 #!/usr/bin/env bash
 # Runs both queries of each problem and derives the verdict from the pair.
 # Usage:  bash run_verdict.sh [problem-glob]
+# Exit status 1 when a verdict is not the expected one, a check gets no answer
+# or has no file, or there is nothing to check.
 set -u
 : "${VAMPIRE:?set VAMPIRE to the path of the binary; PATH is not searched}"
 ROOT="$(git rev-parse --show-toplevel 2>/dev/null || pwd)"
@@ -34,7 +36,7 @@ PASS=0; FAIL=0
 for q1 in $GLOB; do
   base="${q1%-1.p}"; id="$(basename "$base")"
   q2="${base}-2.p"
-  [ -f "$q2" ] || { echo "$id: missing query 2"; continue; }
+  [ -f "$q2" ] || { echo "$id: missing query 2"; FAIL=$((FAIL+1)); continue; }
 
   e1=$(norm "$(grep -m1 '^% Status' "$q1" | awk '{print $4}')")
   e2=$(norm "$(grep -m1 '^% Status' "$q2" | awk '{print $4}')")
@@ -44,10 +46,14 @@ for q1 in $GLOB; do
         | grep 'SZS status' | head -1 | awk '{print $4}')")
 
   exp=$(verdict "$e1" "$e2"); got=$(verdict "$a1" "$a2")
-  if [ "$exp" = "$got" ]; then mark="ok"; PASS=$((PASS+1))
-  else mark="MISMATCH"; FAIL=$((FAIL+1)); fi
+  mark="MISMATCH"
+  case "$got" in
+    Compatible|Incompatible|Unknown) [ "$exp" = "$got" ] && mark="ok" ;;
+  esac
+  if [ "$mark" = ok ]; then PASS=$((PASS+1)); else FAIL=$((FAIL+1)); fi
   printf "%-10s %-22s %-22s %-14s %s\n" \
     "$id" "$e1/$a1" "$e2/$a2" "$got" "$mark"
 done
 echo
 echo "pass $PASS   fail $FAIL"
+[ "$FAIL" -eq 0 ] && [ "$PASS" -gt 0 ]
