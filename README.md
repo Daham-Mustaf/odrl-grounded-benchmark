@@ -1,9 +1,10 @@
 # odrl-grounded-benchmark
 
 Test cases with one or two ODRL policies over resources. A test case with
-two policies has the verdict that the formal semantics predicts and, for a
-Compatible or Incompatible verdict, a proof. A test case with one policy
-tests well-sortedness.
+two policies has the verdict that the formal semantics predicts, or is
+rejected when a value names no concept. A Compatible or Incompatible
+verdict comes with a proof. A test case with one policy tests
+well-sortedness.
 
 This is not a workload for policy engines. No engine competes on it.
 It exists to test whether the formal semantics can be applied to

@@ -95,6 +95,7 @@ one is:
 
 ```
 res_      a statement of the resource
+gn_       a statement of the GeoNames subset, which uses gn_ in place of res_
 bg_       a declaration of the participants
 ax_       the requirement that the order is a partial order:
           reflexivity, antisymmetry, transitivity
