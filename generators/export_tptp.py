@@ -536,9 +536,8 @@ def readme(rows: list, left_out: list, axiom_runs: dict) -> str:
     out.extend(textwrap.wrap(
         "The EU file type table (EU Vocabularies, Publications Office of the "
         "European Union, version 20260715-0) gives the names of the file "
-        "types and no statement, so it has no axiom file: CC BY 4.0. The "
-        "repository records that the reuse terms of the snapshot are still "
-        "to be confirmed.", 74, subsequent_indent="    "))
+        "types and no statement, so it has no axiom file: CC BY 4.0.",
+        74, subsequent_indent="    "))
     out.extend(textwrap.wrap(
         "The problems, the conditions and the declarations: CC BY 4.0, this "
         "project.", 74, subsequent_indent="    "))
