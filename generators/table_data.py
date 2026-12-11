@@ -8,6 +8,7 @@ Every figure the evaluation table needs, measured rather than recalled.
     uv run generators/table_data.py --tex > tab.tex # LaTeX rows
     uv run generators/table_data.py --macros        # \newcommand lines
     uv run generators/table_data.py --suite-numbers # writes suite-numbers.tex
+    uv run generators/table_data.py --numbers-md    # writes NUMBERS.md
     uv run generators/table_data.py --challenges    # the rows, and any case in none
 
 Each row is one binding, not one resource: a file read under two
@@ -21,6 +22,11 @@ write when the numbers do not add up: the rows must sum to the case files,
 every case must fall in exactly one of definite, Unknown, rejected and
 accepted, and every binding a case cites must have a row. A file that is
 written is therefore one whose figures agree.
+
+--numbers-md writes NUMBERS.md: one row per scalar macro of suite-numbers.tex,
+with its value and the files it is computed from.  The tables are not repeated
+there.  It makes the same checks as --suite-numbers and reads the same list of
+macros, so the two files cannot disagree.
 
 The challenges and their counts come from the authored data, the problem_data
 modules: the open statement of an Unknown case, the authored expected premises
@@ -1099,15 +1105,22 @@ def output_problems(outputs, tests, certificates: Path) -> list:
     return out
 
 
-def suite_numbers_tex(rs, totals, timings, tests, closed, certificates,
-                      outputs, sets, rows) -> str:
-    """suite-numbers.tex: the macros and the tables.  rows is the authored
-    classification, per challenge."""
-    definite = totals["compatible"] + totals["incompatible"]
+def scalar_macros(rs, totals, timings, tests, closed, certificates,
+                  outputs, sets, rows) -> list:
+    """Every scalar macro as (name, value), in the order of suite-numbers.tex.
+    Both suite-numbers.tex and NUMBERS.md are written from this list.  rows is
+    the authored classification, per challenge."""
+    admitted, excluded = coverage_cells(tests)
+    conflicts, _ = note_conflicts(tests)
+    checked = outputs["proof"]["summary"]
+    contained, _, _ = declaration_pairs(tests, sets)
+    moved, back = moved_and_reversed(contained)
+    closed_unknown = Counter(r["closed_world"] for r in closed.values()
+                             if r["expected"] == "U")
     macros = [
         ("suiteCases",        totals["files"]),
         ("suiteQueries",      totals["queries"]),
-        ("suiteDefinite",     definite),
+        ("suiteDefinite",     totals["compatible"] + totals["incompatible"]),
         ("suiteCompatible",   totals["compatible"]),
         ("suiteIncompatible", totals["incompatible"]),
         ("suiteUnknown",      totals["unknown"]),
@@ -1115,26 +1128,6 @@ def suite_numbers_tex(rs, totals, timings, tests, closed, certificates,
         ("suiteIllSorted",    totals["ill_sorted"]),
         ("suiteUngrounded",   totals["ungrounded"]),
         ("suiteBindings",     len(rs)),
-    ]
-    lines = [
-        "% suite-numbers.tex",
-        "% Written by generators/table_data.py --suite-numbers. Do not edit.",
-        f"% {totals['files']} cases = {definite} definite"
-        f" + {totals['unknown']} Unknown + {totals['rejected']} rejected"
-        f" + {totals['accepted']} accepted controls.",
-        "% Rejected is ill sorted plus ungrounded.",
-        "% Times: " + ", ".join(
-            f"{path.as_posix().split('/')[-1]} of {head['date']}"
-            for path, head, _ in timings) +
-        f"; each query alone, one at a time, at most"
-        f" {timings[0][1]['limit']} s.",
-        "% suiteTime is the mean of the run totals (the sum of the times of every"
-        " check) over the runs, without the fastest and the slowest run.",
-    ]
-    admitted, excluded = coverage_cells(tests)
-    conflicts, rejected_conflicts = note_conflicts(tests)
-    checked = outputs["proof"]["summary"]
-    macros += [
         ("suiteControls",        totals["accepted"]),
         ("suiteCellsAdmitted",   admitted),
         ("suiteCellsExcluded",   excluded),
@@ -1151,23 +1144,166 @@ def suite_numbers_tex(rs, totals, timings, tests, closed, certificates,
         ("suiteEtoEFixed",       outputs["e2e"]["fixed"]),
     ]
     macros += [(CHALLENGE_MACRO[name], len(members)) for name, members in rows]
-    moved = Counter(r["closed_world"] for r in closed.values()
-                    if r["expected"] == "U")
     macros += [
-        ("suiteCWToCompatible",   moved["C"]),
-        ("suiteCWToIncompatible", moved["I"]),
+        ("suiteCWToCompatible",      closed_unknown["C"]),
+        ("suiteCWToIncompatible",    closed_unknown["I"]),
+        ("suiteReadAgainstDecl",     len(contained)),
+        ("suiteReadAgainstMoved",    len(moved)),
+        ("suiteReadAgainstReversed", len(back)),
     ]
+    return macros + time_macros(timings)
+
+
+# NUMBERS.md: what each scalar macro counts, in the terms of GLOSSARY.md, and
+# the files it is computed from.  It holds no value: the values come from
+# scalar_macros.
+_CASES = "`cases/*.ttl`"
+_CHECKS = "`problems/verdict/*.p`"
+_PROOFS = "`certificates/`"
+_PROOF_CHECK = "`results/proof-check.json`"
+_TWO_PROVERS = "`results/two-provers.json`"
+_END_TO_END = "`results/end-to-end.json`"
+_CLOSED = "`results/closed-world.csv`"
+_AUTHORED = "`generators/problem_data_*.py`"
+_DECLARED = "`problems/background/*.ttl`"
+_TIMINGS = "`results/timings-run*.csv`"
+NUMBER_LABELS = {
+    "suiteCases": ("Test cases", _CASES),
+    "suiteQueries": ("Checks (ii) and (iii) of all test cases", _CHECKS),
+    "suiteDefinite": ("Test cases with the verdict Compatible or Incompatible",
+                      _CASES),
+    "suiteCompatible": ("Test cases with the verdict Compatible", _CASES),
+    "suiteIncompatible": ("Test cases with the verdict Incompatible", _CASES),
+    "suiteUnknown": ("Test cases with the verdict Unknown", _CASES),
+    "suiteRejected": ("Rejected test cases", _CASES),
+    "suiteIllSorted": ("Test cases rejected by the well-sortedness check",
+                       _CASES),
+    "suiteUngrounded": ("Test cases rejected because a value names no concept",
+                        _CASES),
+    "suiteBindings": ("Bindings",
+                      f"{_CASES}, `problems/resources/profile-*.ttl`"),
+    "suiteControls": ("Test cases accepted by the well-sortedness check, "
+                      "without a verdict", _CASES),
+    "suiteCellsAdmitted": ("Pairs of operator and sort that well-sortedness "
+                           "allows and a test case with a verdict uses",
+                           _CASES),
+    "suiteCellsExcluded": ("Pairs of operator and sort that well-sortedness "
+                           "does not allow and a rejected test case uses",
+                           _CASES),
+    "suiteNoteConflicts": ("Constraints, in test cases with a verdict, whose "
+                           "operator the usage note of the DPV-ODRL left "
+                           "operand does not list",
+                           f"{_CASES}, `generators/operator_notes.py`"),
+    "suiteCertificates": ("Test cases with a proof", _PROOFS),
+    "suiteFullyChecked": ("Vampire proofs in which the proof checker confirms "
+                          "every step", _PROOF_CHECK),
+    "suitePartlyChecked": ("Vampire proofs in which the proof checker confirms "
+                           "every step it supports, and some steps are not "
+                           "supported", _PROOF_CHECK),
+    "suiteProofRejected": ("Vampire proofs that the proof checker rejects",
+                           _PROOF_CHECK),
+    "suiteProvenanceAgree": ("Test cases in which the proofs of Vampire and Z3 "
+                             "use the same number of statements of the "
+                             "resource, declarations and formulas W",
+                             _TWO_PROVERS),
+    "suiteEtoEProblems": ("Generated inputs of the end-to-end test",
+                          _END_TO_END),
+    "suiteEtoEDisagree": ("Generated inputs on which a prover and the "
+                          "definitions give different verdicts", _END_TO_END),
+    "suiteReadAgainst": ("Pairs of test cases that the reports compare with "
+                         "each other", _CASES),
+    "suiteEtoERandom": ("Random inputs of the end-to-end test", _END_TO_END),
+    "suiteEtoEFixed": ("Fixed inputs of the end-to-end test", _END_TO_END),
+    "suiteChallengeOrder": ("Choke point: order in the resource", _AUTHORED),
+    "suiteChallengeDistinctness": ("Choke point: unstated distinctness",
+                                   _AUTHORED),
+    "suiteChallengeUnstatedOrder": ("Choke point: unstated order", _AUTHORED),
+    "suiteChallengeDeclarations": ("Choke point: declarations", _CASES),
+    "suiteChallengeBinding": ("Choke point: choice of binding", _CASES),
+    "suiteChallengeIllFormed": ("Choke point: ill-formed constraints", _CASES),
+    "suiteChallengeCombined": ("Choke point: combined constraints", _CASES),
+    "suiteCWToCompatible": ("Test cases with the verdict Unknown that are "
+                            "Compatible in the closed world", _CLOSED),
+    "suiteCWToIncompatible": ("Test cases with the verdict Unknown that are "
+                              "Incompatible in the closed world", _CLOSED),
+    "suiteReadAgainstDecl": ("Pairs of test cases that differ only in added "
+                             "declarations", f"{_CASES}, {_DECLARED}"),
+    "suiteReadAgainstMoved": ("Pairs in which the added declarations change "
+                              "Unknown to Compatible or Incompatible",
+                              f"{_CASES}, {_DECLARED}"),
+    "suiteReadAgainstReversed": ("Pairs in which the added declarations change "
+                                 "a Compatible or Incompatible verdict",
+                                 f"{_CASES}, {_DECLARED}"),
+    "suiteRuns": ("Timing runs", _TIMINGS),
+    "suiteTime": ("Time of all checks together, each under its prover, in "
+                  "seconds: the mean of the runs without the fastest and the "
+                  "slowest run", _TIMINGS),
+    "suiteTimeMedian": ("Median time of one check under one prover, in seconds", _TIMINGS),
+    "suiteTimePninetyfive": ("95th percentile of the time of one check under one "
+                             "prover, in seconds", _TIMINGS),
+    "suiteSlowest": ("Slowest check: test case, prover and time", _TIMINGS),
+    "suiteSlowestCheck": ("What the slowest check asks", _TIMINGS),
+    "suiteLimit": ("Time limit of one check under one prover, in seconds", _TIMINGS),
+    "suiteHardware": ("Machine of the timing runs", _TIMINGS),
+    "suiteOS": ("Operating system of the timing runs", _TIMINGS),
+    "suiteVampire": ("Version of Vampire in the timing runs", _TIMINGS),
+    "suiteZthree": ("Version of Z3 in the timing runs", _TIMINGS),
+}
+
+
+def label_problems(macros) -> list:
+    """Why NUMBERS.md cannot list every macro once, or an empty list."""
+    names = [name for name, _ in macros]
+    return [f"{n} has no label in NUMBER_LABELS"
+            for n in names if n not in NUMBER_LABELS] + \
+        [f"NUMBER_LABELS has {n}, which is not a macro"
+         for n in NUMBER_LABELS if n not in names]
+
+
+def numbers_md(macros) -> str:
+    """NUMBERS.md: one row per scalar macro of suite-numbers.tex."""
+    cell = lambda s: str(s).replace("|", "\\|")
+    lines = [
+        "Generated by generators/table_data.py --numbers-md. Do not edit.",
+        "",
+        "# Numbers",
+        "",
+        "| Number | Value | Macro | Computed from |",
+        "|---|---|---|---|",
+    ]
+    for name, value in macros:
+        label, source = NUMBER_LABELS[name]
+        lines.append(f"| {cell(label)} | {cell(value)} | `\\{name}` | {source} |")
+    return "\n".join(lines) + "\n"
+
+
+def suite_numbers_tex(rs, totals, timings, tests, closed, certificates,
+                      outputs, sets, rows) -> str:
+    """suite-numbers.tex: the macros and the tables.  rows is the authored
+    classification, per challenge."""
+    definite = totals["compatible"] + totals["incompatible"]
+    lines = [
+        "% suite-numbers.tex",
+        "% Written by generators/table_data.py --suite-numbers. Do not edit.",
+        f"% {totals['files']} cases = {definite} definite"
+        f" + {totals['unknown']} Unknown + {totals['rejected']} rejected"
+        f" + {totals['accepted']} accepted controls.",
+        "% Rejected is ill sorted plus ungrounded.",
+        "% Times: " + ", ".join(
+            f"{path.as_posix().split('/')[-1]} of {head['date']}"
+            for path, head, _ in timings) +
+        f"; each query alone, one at a time, at most"
+        f" {timings[0][1]['limit']} s.",
+        "% suiteTime is the mean of the run totals (the sum of the times of every"
+        " check) over the runs, without the fastest and the slowest run.",
+    ]
+    _, rejected_conflicts = note_conflicts(tests)
     lines.append(f"% suiteNoteConflicts counts constraints in test cases with a"
                  f" verdict. Rejected test cases hold"
                  f" {len(rejected_conflicts)} more: "
                  + ", ".join(rejected_conflicts) + ".")
     contained, neither, _ = declaration_pairs(tests, sets)
-    moved, back = moved_and_reversed(contained)
-    macros += [
-        ("suiteReadAgainstDecl",     len(contained)),
-        ("suiteReadAgainstMoved",    len(moved)),
-        ("suiteReadAgainstReversed", len(back)),
-    ]
+    moved, _ = moved_and_reversed(contained)
     lines.append("% suiteReadAgainstDecl: same policies, same binding, and the "
                  "declarations of the second contain those of the first: "
                  + pair_names(contained) + ".")
@@ -1176,9 +1312,10 @@ def suite_numbers_tex(rs, totals, timings, tests, closed, certificates,
     lines.append("% Same policies and binding, neither set of declarations "
                  "contains the other, disjointness against distinctness: "
                  + pair_names(neither) + ".")
-    lines += [f"\\newcommand{{\\{name}}}{{{value}}}" for name, value in macros]
-    lines += [f"\\newcommand{{\\{name}}}{{{tex_escape(value)}}}"
-              for name, value in time_macros(timings)]
+    lines += [f"\\newcommand{{\\{name}}}{{{tex_escape(str(value))}}}"
+              for name, value in scalar_macros(
+                  rs, totals, timings, tests, closed, certificates, outputs,
+                  sets, rows)]
     outcome_total = Counter()
     for r in rs:
         outcome_total.update(r["outcomes"])
@@ -1234,6 +1371,10 @@ def main() -> int:
                     metavar="FILE",
                     help="write the macros and the bindings table "
                          "(default suite-numbers.tex, under --root)")
+    ap.add_argument("--numbers-md", nargs="?", const="NUMBERS.md",
+                    metavar="FILE",
+                    help="write the scalar macros as a Markdown table "
+                         "(default NUMBERS.md, under --root)")
     ap.add_argument("--timings", type=Path, default=None,
                     help="the directory of the timing runs (default results)")
     ap.add_argument("--challenges", action="store_true",
@@ -1264,7 +1405,7 @@ def main() -> int:
     totals = suite_totals(args.root / "cases",
                           args.root / "problems" / "verdict")
 
-    if args.suite_numbers:
+    if args.suite_numbers or args.numbers_md:
         timings = read_timings(args.timings or args.root / RESULTS)
         tests = read_cases(args.root / "cases")
         closed = read_closed_world(args.root / CLOSED_WORLD)
@@ -1283,22 +1424,29 @@ def main() -> int:
                             f"more declarations, is {b['outcome']}: reversed")
         authored = authored_problems()
         problems += authored_problems_in(tests, authored)
+        if not problems:
+            classified = challenges(tests, authored)
+            figures = (rs, totals, timings, tests, closed,
+                       args.root / "certificates", outputs, sets, classified)
+            macros = scalar_macros(*figures)
+            problems += label_problems(macros)
         if problems:
             print("not written, the figures do not add up:", file=sys.stderr)
             for pr in problems:
                 print(f"  {pr}", file=sys.stderr)
             return 1
-        classified = challenges(tests, authored)
-        check = challenge_check(classified, derived_challenges(
-            tests, closed, args.root / "certificates"))
-        write_challenge_check(args.root / CHALLENGES_JSON, check)
-        print_challenge_check(check)
-        out = args.root / args.suite_numbers
-        out.write_text(suite_numbers_tex(
-            rs, totals, timings, tests, closed, args.root / "certificates",
-            outputs, sets, classified),
-            encoding="utf-8")
-        print(f"wrote {out}: {totals['files']} cases, {len(rs)} bindings")
+        if args.suite_numbers:
+            check = challenge_check(classified, derived_challenges(
+                tests, closed, args.root / "certificates"))
+            write_challenge_check(args.root / CHALLENGES_JSON, check)
+            print_challenge_check(check)
+            out = args.root / args.suite_numbers
+            out.write_text(suite_numbers_tex(*figures), encoding="utf-8")
+            print(f"wrote {out}: {totals['files']} cases, {len(rs)} bindings")
+        if args.numbers_md:
+            out = args.root / args.numbers_md
+            out.write_text(numbers_md(macros), encoding="utf-8")
+            print(f"wrote {out}: {len(macros)} numbers")
         return 0
 
     if args.tex:

@@ -5,8 +5,11 @@
 #     bash full-run.sh 2>&1 | tee /tmp/run.log
 #     TIMINGS=1 bash full-run.sh     # and rewrite the timing runs in results/
 #
-# Stops at the first builder or generator that fails, since everything
-# after it would be checking stale files.
+# Stops with exit status 1 at the first failure that would leave later stages
+# checking stale files, such as a builder that fails.  After any other failed
+# check the run goes on, and the exit status is 1 at the end.  Each failure
+# prints a line that starts with FAILED.  Exit status 0 means that every check
+# of this script passed.
 
 set -u
 cd "$(dirname "$0")"
@@ -30,6 +33,17 @@ FAILED=0
 PROVER_LIMIT="${PROVER_LIMIT:-300}"
 
 RETRIEVED=2026-08-19
+
+# The committed numbers, which stage 9b compares with the ones this run
+# computes.  Where there is no git history, as in the container, they are the
+# files as delivered, kept before stage 9 rewrites them.
+NUMBERS="suite-numbers.tex NUMBERS.md"
+KEPT=$(mktemp -d)
+trap 'rm -rf "$KEPT"' EXIT
+for f in $NUMBERS; do
+  git show "HEAD:./$f" > "$KEPT/$f" 2>/dev/null || cp "$f" "$KEPT/$f" \
+    || die "$f is missing"
+done
 
 # The provers, as they ran.  Their versions and modes are not changed here.
 hdr "0. provers"
@@ -95,12 +109,15 @@ for g in gen_motivating gen_geonames gen_dpv gen_dpvloc gen_filetype \
   else
     echo "  FAILED $g"
     uv run "generators/$g.py" 2>&1 | tail -3 | sed 's/^/         /'
+    echo "FAILED: $g did not write its checks and test cases" >&2
+    FAILED=1
   fi
 done
 
 # --- 3. what the policies constrain ------------------------------------
 hdr "3. the constraint survey"
 uv run generators/survey_constraints.py 2>/dev/null | tail -25
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: the constraint survey did not finish" >&2; FAILED=1; }
 
 # --- 4. lint -----------------------------------------------------------
 hdr "4. terms: every controlled namespace against its schema"
@@ -110,6 +127,7 @@ uv run generators/validate_terms.py --schemas vocab \
 
 hdr "4b. case files: the agreed shape"
 uv run generators/validate_cases.py 2>&1 | tail -40
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: a test case file does not have the agreed shape" >&2; FAILED=1; }
 
 hdr "4c. no placeholders left in generated files"
 if grep -rIn -E 'GENERATOR_|TODO' cases problems certificates; then
@@ -147,10 +165,12 @@ uv run generators/validate_bindings.py --probes probes \
 # --- 6. verdicts -------------------------------------------------------
 hdr "6. verdicts"
 TIMEOUT="$PROVER_LIMIT" bash run_verdict.sh 2>/dev/null | tail -3
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: a verdict is not the expected one, or a check got no answer" >&2; FAILED=1; }
 
 # --- 6b. the two encodings agree ---------------------------------------
 hdr "6b. encodings: TPTP and SMT-LIB give the same status"
 uv run generators/check_encodings.py --limit "$PROVER_LIMIT" 2>&1 | tail -4
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: the two encodings of a test case differ" >&2; FAILED=1; }
 
 # --- 6c. the closed world ----------------------------------------------
 hdr "6c. the closed world: what a checker reproduces that reads the resource as complete"
@@ -162,6 +182,7 @@ hdr "7. two provers, and what they cite"
 uv run generators/run_certify.py --timeout "$PROVER_LIMIT" \
   --json results/two-provers.json 2>&1 | grep -E \
   "STATUS DISAGREEMENT|STATUS INCONCLUSIVE|PROVERS DIFFER|provenance agreement" | tail -10
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: the two provers disagree, or one gave no answer or no proof" >&2; FAILED=1; }
 
 hdr "8. proof checking"
 cert_out=$(mktemp)
@@ -192,8 +213,33 @@ if [ "${TIMINGS:-0}" = 1 ]; then
 fi
 
 hdr "9. figures for the paper"
+written=1
 uv run generators/table_data.py --suite-numbers 2>&1 | tail -6
-[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: suite-numbers.tex was not written" >&2; FAILED=1; }
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: suite-numbers.tex was not written" >&2; FAILED=1; written=0; }
+uv run generators/table_data.py --numbers-md 2>&1 | tail -6
+[ "${PIPESTATUS[0]}" -eq 0 ] || { echo "FAILED: NUMBERS.md was not written" >&2; FAILED=1; written=0; }
+
+# A new timing pass measures new times, so with TIMINGS=1 the numbers that come
+# from results/timings-run*.csv are left out of the comparison.
+compared() {
+  if [ "${TIMINGS:-0}" = 1 ]; then
+    grep -vE '^% Times: |suite(Runs|Time|Slowest|Limit|Hardware|OS|Vampire|Zthree)[A-Za-z]*[}`]' "$1"
+  else
+    cat "$1"
+  fi
+}
+
+hdr "9b. numbers: the ones computed here against the committed ones"
+if [ "$written" = 0 ]; then
+  echo "FAILED: numbers: not compared, since stage 9 did not write them" >&2
+else
+  [ "${TIMINGS:-0}" != 1 ] || echo "the numbers of the timing runs are new, and not compared"
+  same=1
+  for f in $NUMBERS; do
+    diff <(compared "$KEPT/$f") <(compared "$f") || { echo "FAILED: numbers: $f changed" >&2; FAILED=1; same=0; }
+  done
+  [ "$same" = 0 ] || echo "numbers: unchanged"
+fi
 
 hdr "10. catalogue of the cases"
 uv run generators/catalogue.py || FAILED=1

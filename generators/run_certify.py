@@ -13,6 +13,10 @@ certificate beside the expected one.
 --json writes the counts the figures for the paper read: the refutations, how
 many of them the two provers agree on by provenance, and any status they differ
 on.
+
+Exit status 1 when the provers disagree on a check, when one gives no answer
+within the limit, when a proof cannot be read, when a proof does not match the
+expected one, or when the two proofs differ for no reason EXPLAINED records.
 """
 import argparse
 import json
@@ -156,6 +160,7 @@ def main() -> int:
     use_z = args.prover in ("both", "z3")
     agree = disagree = matched = mismatched = 0
     explained, inconclusive, clashes, differ = [], [], [], []
+    failed = []         # no verdict, or no proof to attribute
 
     for q1path in problems:
         pid = q1path.name[:-4]
@@ -196,6 +201,7 @@ def main() -> int:
         if which is None:
             if s1 not in ("sat", "unsat") or s2 not in ("sat", "unsat"):
                 print(f"    no verdict: provers returned {s1} and {s2}")
+                failed.append(pid)
                 continue
             # Unknown.  Both queries have models; report what they differ on.
             if use_z and zout1 and zout2:
@@ -214,6 +220,9 @@ def main() -> int:
                 print("    Unknown: two models; no refutation to attribute.")
             continue
 
+        if v == "INCONSISTENT":
+            failed.append(pid)
+
         # --- a refutation: attribute it under each prover available -----
         profiles, classified_v = {}, None
         if use_v:
@@ -225,6 +234,7 @@ def main() -> int:
                 (odir / f"{pid}-{which}.tstp").write_text(raw, encoding="utf-8")
             except (NoAxiomNames, NoProof) as e:
                 print(f"    Vampire: {e}")
+                failed.append(pid)
         if use_z:
             zraw = zout1 if which == 1 else zout2
             _, znames = premises_from_z3(zraw)
@@ -265,6 +275,10 @@ def main() -> int:
             else:
                 matched += 1
 
+        if use_v and use_z and len(profiles) < 2 and pid not in failed:
+            print("    one prover gave no proof to compare")
+            failed.append(pid)
+
         # Provenance-level comparison.  Not names: see the module docstring.
         if len(profiles) == 2:
             a, b = profiles["Vampire"], profiles["Z3"]
@@ -299,7 +313,9 @@ def main() -> int:
             "status_inconclusive": inconclusive,
             "status_disagreement": clashes,
         }, indent=2) + "\n", encoding="utf-8")
-    return 0
+    unexplained = [pid for pid in differ if pid not in explained]
+    return 1 if (clashes or inconclusive or failed or unexplained
+                 or mismatched) else 0
 
 
 if __name__ == "__main__":
