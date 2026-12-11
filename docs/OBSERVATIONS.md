@@ -6,8 +6,9 @@ listed concept itself. The two operators do not exclude a narrower
 concept or a part of a listed concept. In KGC392, the constraint
 excludes Germany. Bavaria is declared distinct from Germany, so the
 constraint admits Bavaria, which is a part of Germany under the binding
-of KGC392. The same holds for purposes (KGC397). A policy that excludes
-Germany and every part of Germany therefore has to list each part.
+of KGC392. The same holds for purposes (KGC397). With `isNoneOf`, a
+constraint that excludes Germany and every part of Germany therefore has
+to list each part.
 
 **`isAnyOf` and `isA` are not interchangeable.** `isAnyOf` holds when
 at least one value of the use is one of the listed concepts. `isA`
