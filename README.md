@@ -72,6 +72,6 @@ bash full-run.sh
 - [docs/LICENCES.md](docs/LICENCES.md): code and generated artefacts are under CC BY 4.0, and the vendored resources keep their own terms.
 - [GLOSSARY.md](GLOSSARY.md): each term, and its name in the code.
 - [docs/REPORTS.md](docs/REPORTS.md): the verdict reports and the proofs.
-- [docs/FINDINGS.md](docs/FINDINGS.md): what the benchmark found.
+- [docs/OBSERVATIONS.md](docs/OBSERVATIONS.md): what the test cases show about ODRL 2.2.
 - [docs/REFERENCES.md](docs/REFERENCES.md): the reference list.
 - [docs/BUILDING-PROVERS.md](docs/BUILDING-PROVERS.md): how to build the pinned provers on macOS.
